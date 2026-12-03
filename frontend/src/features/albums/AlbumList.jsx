@@ -1,6 +1,6 @@
 import '../../styles/design-tokens.css';
-import React, { useState, useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import GenreFilter from './GenreFilter';
 
 import HeartIcon from '../../components/ui/icons/HeartIcon';
@@ -59,13 +59,16 @@ function AlbumList({ currentUser, authLoading }) {
   };
   const size = 12;
 
-  const [selectedGenre, setSelectedGenre] = useState('');
-  const [sort, setSort] = useState('latest');
-  const [searchInput, setSearchInput] = useState('');
-  const [keyword, setKeyword] = useState('');
+  const selectedGenre = searchParams.get('genre') || '';
+  const requestedSort = searchParams.get('sort');
+  const sort = SORT_OPTIONS.some((option) => option.value === requestedSort) ? requestedSort : 'latest';
+  const keyword = (searchParams.get('keyword') || '').slice(0, 100);
+  const searchFormRef = useRef(null);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState('');
 
   const navigate = useNavigate();
+  const location = useLocation();
   useEffect(() => {
   let active = true;
 
@@ -141,8 +144,10 @@ async function handleToggleWishlist(event, album) {
   }
 }
   useEffect(() => {
+    const controller = new AbortController();
     const fetchAlbums = async () => {
       setLoading(true);
+      setLoadError('');
       try {
         // [API 명세 v0.3 일치] keyword, format, genre, sort, page, size 쿼리 파라미터 조립
         const params = new URLSearchParams();
@@ -153,7 +158,7 @@ async function handleToggleWishlist(event, album) {
         params.append('page', String(page));
         params.append('size', String(size));
 
-        const response = await fetch(`${API_BASE}/api/albums?${params.toString()}`);
+        const response = await fetch(`${API_BASE}/api/albums?${params.toString()}`, { signal: controller.signal });
 
         if (!response.ok) {
           throw new Error(`서버 응답 오류: ${response.status}`);
@@ -164,21 +169,27 @@ async function handleToggleWishlist(event, album) {
         setAlbums(Array.isArray(data.items) ? data.items : []);
         setTotal(typeof data.total === 'number' ? data.total : 0);
       } catch (error) {
+        if (error.name === 'AbortError') return;
         console.error('음반 목록 조회 실패:', error);
         setAlbums([]);
         setTotal(0);
+        setLoadError('음반을 불러오지 못했어요. 서버 연결을 확인하고 다시 시도해 주세요.');
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
 
     fetchAlbums();
+    return () => controller.abort();
   }, [keyword, selectedFormat, selectedGenre, sort, page]);
 
   // 필터나 검색어, 정렬 기준이 바뀔 때는 항상 1페이지부터 다시 조회
   const handleSelectGenre = (genre) => {
-    setSelectedGenre(genre);
-    setPage(1);
+    const params = new URLSearchParams(searchParams);
+    if (genre) params.set('genre', genre);
+    else params.delete('genre');
+    params.delete('page');
+    setSearchParams(params);
   };
 
   const handleSelectFormat = (format) => {
@@ -198,28 +209,27 @@ async function handleToggleWishlist(event, album) {
   };
 
   const handleSelectSort = (e) => {
-    setSort(e.target.value);
-    setPage(1);
+    const params = new URLSearchParams(searchParams);
+    if (e.target.value === 'latest') params.delete('sort');
+    else params.set('sort', e.target.value);
+    params.delete('page');
+    setSearchParams(params);
   };
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
-    setKeyword(searchInput.trim().slice(0, 100)); // 명세 기준 최대 100자 제한
-    setPage(1);
+    const params = new URLSearchParams(searchParams);
+    const value = e.currentTarget.elements.keyword.value.trim().slice(0, 100);
+    e.currentTarget.elements.keyword.value = value;
+    if (value) params.set('keyword', value);
+    else params.delete('keyword');
+    params.delete('page');
+    setSearchParams(params);
   };
 
   const handleReset = () => {
-    setSearchInput('');
-    setKeyword('');
-    setSelectedGenre('');
-
-    // 주소에 있는 포맷 조건도 지우기
-    const params = new URLSearchParams(searchParams);
-    params.delete('format');
-    params.delete('page');
-    setSearchParams(params);
-
-    setSort('latest');
+    searchFormRef.current?.reset();
+    setSearchParams(new URLSearchParams());
   };
 
   const totalPages = Math.max(1, Math.ceil(total / size));
@@ -235,12 +245,14 @@ async function handleToggleWishlist(event, album) {
         </div>
 
         {/* 검색 UI (keyword) */}
-        <form onSubmit={handleSearchSubmit} className="flex gap-2 w-full md:w-auto">
+        <form ref={searchFormRef} onSubmit={handleSearchSubmit} className="flex gap-2 w-full md:w-auto">
           <input
+            key={keyword}
+            name="keyword"
             type="text"
+            aria-label="음반명 또는 아티스트 검색"
             maxLength={100}
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
+            defaultValue={keyword}
             placeholder="제목 또는 아티스트 검색..."
             className="px-4 py-2 rounded-lg text-sm bg-(--color-surface) border border-(--color-border) text-(--color-text) focus:outline-none focus:border-(--color-accent) w-full md:w-64"
           />
@@ -315,6 +327,8 @@ async function handleToggleWishlist(event, album) {
       {/* 로딩 및 음반 카드 그리드 */}
       {loading ? (
         <div className="text-center py-10 text-(--color-text-muted)">음반 데이터를 조율하고 있습니다...</div>
+      ) : loadError ? (
+        <p role="alert" className="py-10 text-center text-(--color-text-muted)">{loadError}</p>
       ) : (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 mt-6">
@@ -322,7 +336,7 @@ async function handleToggleWishlist(event, album) {
               albums.map((album) => (
                 <div
                   key={album.id}
-                  onClick={() => navigate(`/albums/${album.id}`)}
+                  onClick={() => navigate(`/albums/${album.id}`, { state: { from: location.pathname + location.search } })}
                   className="bg-(--color-surface) border border-(--color-border) p-4 rounded-lg transition-colors hover:bg-(--color-surface-hover) cursor-pointer flex flex-col justify-between"
                 >
                   <div>

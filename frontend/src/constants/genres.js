@@ -1,0 +1,17 @@
+export const GENRES = [
+  "Jazz",
+  "Pop",
+  "Rock",
+  "Indie",
+  "R&B",
+  "Classical",
+  "J-Pop",
+  "J-Pop / City Pop",
+  "J-Pop / J-Rock",
+  "Hip-Hop",
+  "Hip-Hop / Boom Bap",
+  "Hip-Hop / West Coast",
+  "Hip-Hop / Trap",
+  "R&B / Neo Soul",
+  "R&B / Alternative",
+];

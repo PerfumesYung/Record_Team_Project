@@ -51,3 +51,15 @@ def get_album_detail(
             detail="해당 음반을 찾을 수 없습니다.",
         )
     return album
+
+
+@router.get("/{album_id}/related", response_model=list[schemas.AlbumItemResponse])
+def get_related_albums(
+    album_id: int = Path(..., ge=1, description="기준 음반 ID"),
+    db: Session = Depends(get_db),
+):
+    """같은 장르의 판매 가능한 다른 음반을 최대 3개 반환합니다."""
+    album = service.get_public_album_by_id(db=db, album_id=album_id)
+    if not album:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="해당 음반을 찾을 수 없습니다.")
+    return service.get_related_albums(db, album)

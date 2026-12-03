@@ -1,7 +1,9 @@
 import React from 'react';
 
 // [API 명세 v0.3 반영] 시작 장르 목록 확정 기준
-const GENRES = ['전체', 'Jazz', 'Pop', 'Rock', 'Indie', 'R&B', 'Classical'];
+import { GENRES as ALBUM_GENRES } from '../../constants/genres';
+
+const GENRES = ['전체', ...ALBUM_GENRES];
 
 function GenreFilter({ currentGenre, onSelectGenre }) {
   return (

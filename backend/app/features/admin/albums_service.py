@@ -48,7 +48,15 @@ def list_albums(
     if format_:
         conditions.append(Album.format == format_)
     if genre:
-        conditions.append(Album.genre == genre)
+        if genre in ("J-Pop", "Hip-Hop", "R&B"):
+            conditions.append(
+                or_(
+                    Album.genre == genre,
+                    Album.genre.startswith(genre + " / ", autoescape=True),
+                )
+            )
+        else:
+            conditions.append(Album.genre == genre)
     if hidden is not None:
         conditions.append(Album.hidden == (1 if hidden else 0))
 

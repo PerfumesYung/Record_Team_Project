@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { createAdminAlbum, findAdminAlbum, updateAdminAlbum } from './api.js';
 
-const GENRES = ['Jazz', 'Pop', 'Rock', 'Indie', 'R&B', 'Classical'];
+import { GENRES } from '../../../constants/genres';
 const FORMATS = ['LP', 'CD'];
 const MAX_UNSIGNED = 4294967295; // DB 숫자 최대값
 const EMPTY_FORM = {

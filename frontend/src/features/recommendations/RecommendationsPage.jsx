@@ -10,7 +10,7 @@ import RecommendationCard from './RecommendationCard.jsx';
 const RESULT_LIMIT = 3;
 
 // API 명세의 장르 선택지 (추가할 때는 서버 기준과 함께 바꿔야 합니다)
-const GENRES = ['Jazz', 'Pop', 'Rock', 'Indie', 'R&B', 'Classical'];
+import { GENRES } from '../../constants/genres';
 
 const EMPTY_PREFERENCE = { artist: '', genre: '' };
 

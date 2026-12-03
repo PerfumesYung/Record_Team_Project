@@ -18,11 +18,25 @@
 .site-header__brand { color: var(--color-text); text-align: center; text-decoration: none; font-size: 25px; font-weight: 800; line-height: 1.1; white-space: nowrap; }
 .site-header__brand small { display: block; margin-top: 7px; color: var(--color-text-muted); font-family: var(--font-heading); font-size: 9px; font-weight: 400; letter-spacing: .2em; }
 .site-header__brand:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 5px; }
+.site-header__search { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows 240ms ease, opacity 200ms ease; }
+.site-header__search.is-open { grid-template-rows: 1fr; opacity: 1; visibility: visible; }
+.site-header__search-inner { min-height: 0; overflow: hidden; }
+.site-header__search form { max-width: 1440px; margin: 0 auto; padding: 0 32px 20px; }
+.site-header__search-field { display: flex; gap: 10px; padding: 20px; background: var(--color-surface); }
+.site-header__search-field input { width: 100%; min-width: 0; min-height: 48px; padding: 0 14px; border: 1px solid var(--color-border); border-radius: 0; background: var(--color-background); color: var(--color-text); outline: none; font: inherit; font-size: 14px; }
+.site-header__search-field input:focus-visible { border-color: var(--color-accent); }
+.site-header__search-field input::placeholder { color: var(--color-text-muted); }
+.site-header .site-header__search-field button { flex-shrink: 0; min-height: 48px; padding: 0 22px; background: var(--color-accent); color: var(--color-background); font-weight: 700; cursor: pointer; }
+.site-header .site-header__search-field button:hover { background: #ef5d20; color: var(--color-background); }
+.site-header .site-header__search-field button:focus-visible { outline: 2px solid var(--color-text); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .site-header__search { transition: none; } }
 @media (max-width: 800px) {
   .site-header__inner { grid-template-columns: 1fr auto; gap: 22px 16px; padding: 22px 20px; }
   .site-header__brand { grid-column: 1; grid-row: 1; justify-self: start; text-align: left; }
   .site-header__actions { grid-column: 2; grid-row: 1; gap: 12px; }
   .site-header__menu { grid-column: 1 / -1; grid-row: 2; flex-wrap: wrap; gap: 12px 20px; }
+  .site-header__search form { padding: 0 20px 20px; }
+  .site-header__search-field { padding: 14px; }
 }
 @media (max-width: 420px) {
   .site-header__brand { font-size: 20px; }

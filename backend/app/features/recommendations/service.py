@@ -49,7 +49,11 @@ def find_candidates(
     sql = CANDIDATE_SQL
     params: Dict = {"limit": limit}
     if genre:
-        sql += " AND a.genre = :genre"
+        if genre in ("J-Pop", "Hip-Hop", "R&B"):
+            sql += " AND (a.genre = :genre OR a.genre LIKE :genre_family)"
+            params["genre_family"] = genre + " / %"
+        else:
+            sql += " AND a.genre = :genre"
         params["genre"] = genre
     if artist:
         sql += f" AND a.artist LIKE :artist ESCAPE '{LIKE_ESCAPE}'"

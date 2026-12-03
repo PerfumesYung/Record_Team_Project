@@ -20,11 +20,11 @@ def get_public_albums(
 
     #검색어(keyword) 필터: 제목 또는 아티스트에 포함되어 있는지 검사
     if keyword and keyword.strip():
-        clean_keyword = f"%{keyword.strip()}%"
+        clean_keyword = keyword.strip()
         conditions.append(
             or_(
-                Album.title.ilike(clean_keyword),
-                Album.artist.ilike(clean_keyword),
+                Album.title.icontains(clean_keyword, autoescape=True),
+                Album.artist.icontains(clean_keyword, autoescape=True),
             )
         )
 
@@ -34,7 +34,16 @@ def get_public_albums(
 
     #장르(genre) 필터: 대소문자 구분 없이 일치
     if genre and genre.strip():
-        conditions.append(Album.genre.ilike(genre.strip()))
+        clean_genre = genre.strip()
+        if clean_genre in ("J-Pop", "Hip-Hop", "R&B"):
+            conditions.append(
+                or_(
+                    Album.genre == clean_genre,
+                    Album.genre.startswith(clean_genre + " / ", autoescape=True),
+                )
+            )
+        else:
+            conditions.append(Album.genre.ilike(clean_genre))
 
     # 전체 개수(total) 조회
     count_stmt = select(func.count()).select_from(Album).where(*conditions)
@@ -68,3 +77,19 @@ def get_public_album_by_id(db: Session, album_id: int) -> Album | None:
     #음반 ID로 공개된(hidden == 0) 음반 상세 정보를 조회
     stmt = select(Album).where(Album.id == album_id, Album.hidden == 0)
     return db.scalar(stmt)
+
+
+def get_related_albums(db: Session, album: Album) -> list[Album]:
+    # 정확히 같은 장르에서 현재 음반과 품절·비공개 음반을 제외합니다.
+    stmt = (
+        select(Album)
+        .where(
+            Album.genre == album.genre,
+            Album.id != album.id,
+            Album.hidden == 0,
+            Album.stock > 0,
+        )
+        .order_by(Album.id.desc())
+        .limit(3)
+    )
+    return list(db.scalars(stmt).all())

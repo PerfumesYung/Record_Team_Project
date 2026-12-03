@@ -14,7 +14,7 @@ router = APIRouter(prefix="/api/recommendations", tags=["추천"])
 @router.get("", response_model=RecommendationResponse)
 def get_recommendations(
     artist: Optional[str] = Query(default=None, max_length=100, description="아티스트 이름 일부 (대소문자 구분 없음)"),
-    genre: Optional[str] = Query(default=None, max_length=50, description="장르 (Jazz, Pop, Rock, Indie, R&B, Classical)"),
+    genre: Optional[str] = Query(default=None, max_length=50, description="장르 또는 세부 장르 (예: Hip-Hop, Hip-Hop / Trap)"),
     limit: int = Query(default=12, ge=1, le=20, description="최대 개수"),
     db: Session = Depends(get_db),
 ):

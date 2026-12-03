@@ -1,7 +1,7 @@
 import '../../styles/design-tokens.css';
 import './album-detail-actions.css';
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useParams, useNavigate } from 'react-router-dom';
 
 import AddToCartButton from '../cart/AddToCartButton';
 import Reviews from '../reviews/Reviews';
@@ -14,6 +14,11 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
 function AlbumDetail({ currentUser }) {
   const { albumId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const listAddress = location.state?.from?.startsWith('/albums') ? location.state.from : '/albums';
+  const [relatedAlbums, setRelatedAlbums] = useState([]);
+  const [relatedLoading, setRelatedLoading] = useState(true);
+  const [relatedError, setRelatedError] = useState(false);
 
   const [album, setAlbum] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -45,6 +50,32 @@ function AlbumDetail({ currentUser }) {
     if (albumId) {
       fetchAlbumDetail();
     }
+  }, [albumId]);
+
+  // 같은 세부 장르의 다른 음반을 불러옵니다.
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function fetchRelatedAlbums() {
+      setRelatedLoading(true);
+      setRelatedError(false);
+      setRelatedAlbums([]);
+      try {
+        const response = await fetch(`${API_BASE}/api/albums/${albumId}/related`, {
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error('추천 음반 조회 실패');
+        const data = await response.json();
+        setRelatedAlbums(data);
+      } catch (err) {
+        if (err.name !== 'AbortError') setRelatedError(true);
+      } finally {
+        if (!controller.signal.aborted) setRelatedLoading(false);
+      }
+    }
+
+    if (albumId) fetchRelatedAlbums();
+    return () => controller.abort();
   }, [albumId]);
 
   // 로그인 상태일 때 현재 앨범이 찜 목록에 있는지 확인
@@ -113,7 +144,7 @@ function AlbumDetail({ currentUser }) {
         <p className="text-(--color-text-muted) mb-4">{error || '존재하지 않는 음반입니다.'}</p>
         <button
           type="button"
-          onClick={() => navigate('/albums')}
+          onClick={() => navigate(listAddress)}
           className="px-4 py-2 rounded-lg text-sm bg-(--color-surface) border border-(--color-border) cursor-pointer"
         >
           목록으로 돌아가기
@@ -122,12 +153,15 @@ function AlbumDetail({ currentUser }) {
     );
   }
 
+  // 음반과 아티스트 이름으로 각 음악 서비스에서 검색합니다.
+  const musicSearch = encodeURIComponent(`${album.artist} ${album.title}`);
+
   return (
     <div className="bg-(--color-background) text-(--color-text) min-h-screen p-6">
       <div className="max-w-5xl mx-auto">
         <button
           type="button"
-          onClick={() => navigate('/albums')}
+          onClick={() => navigate(listAddress)}
           className="text-sm text-(--color-text-muted) hover:text-(--color-text) mb-6 cursor-pointer"
         >
           ← 음반 목록으로 돌아가기
@@ -205,6 +239,58 @@ function AlbumDetail({ currentUser }) {
             </div>
           </div>
         </div>
+
+        <section className="album-listen" aria-labelledby="album-listen-heading">
+          <div>
+            <p className="album-listen__eyebrow">LISTEN BEFORE YOU COLLECT</p>
+            <h2 id="album-listen-heading">이 음반 들어보기</h2>
+            <p className="album-listen__description">아티스트와 음반명으로 음악을 검색해요.</p>
+          </div>
+          <div className="album-listen__links">
+            <a href={`https://music.youtube.com/search?q=${musicSearch}`} target="_blank" rel="noopener noreferrer">
+              YouTube Music에서 검색 <span aria-hidden="true">↗</span><span className="sr-only"> (새 탭)</span>
+            </a>
+            <a href={`https://open.spotify.com/search/${musicSearch}`} target="_blank" rel="noopener noreferrer">
+              Spotify에서 검색 <span aria-hidden="true">↗</span><span className="sr-only"> (새 탭)</span>
+            </a>
+          </div>
+        </section>
+
+        <section className="related-albums" aria-labelledby="related-albums-heading">
+          <div className="related-albums__heading">
+            <div>
+              <p className="related-albums__eyebrow">MORE TO LISTEN</p>
+              <h2 id="related-albums-heading">이런 음반은 어떠세요?</h2>
+              <p className="related-albums__description">같은 장르의 음반을 함께 골랐어요.</p>
+            </div>
+            <Link to="/albums" className="related-albums__all">전체 음반 보기 →</Link>
+          </div>
+          {relatedLoading ? (
+            <p className="related-albums__message">음반을 불러오는 중입니다.</p>
+          ) : relatedError ? (
+            <p className="related-albums__message" role="status">추천 음반을 불러오지 못했어요. 잠시 후 다시 확인해 주세요.</p>
+          ) : relatedAlbums.length === 0 ? (
+            <p className="related-albums__message">아직 같은 장르에서 추천할 음반이 없어요.</p>
+          ) : (
+            <div className="related-albums__grid">
+              {relatedAlbums.map((item) => (
+                <Link key={item.id} to={`/albums/${item.id}`} state={{ from: listAddress }} className="related-albums__card">
+                  <div className="related-albums__cover">
+                    <img
+                      src={item.image_url || '/images/albums/placeholder.svg'}
+                      alt={`${item.title} - ${item.artist} 음반 표지`}
+                      onError={(event) => { event.currentTarget.src = '/images/albums/placeholder.svg'; }}
+                    />
+                  </div>
+                  <p className="related-albums__meta">{item.format} / {item.genre}</p>
+                  <h3>{item.title}</h3>
+                  <p className="related-albums__artist">{item.artist}</p>
+                  <p className="related-albums__price">{Number(item.price).toLocaleString()}원</p>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
 
         {/* 음반 리뷰 */}
         <div className="mt-8 bg-(--color-surface) border border-(--color-border) p-6 rounded-xl">

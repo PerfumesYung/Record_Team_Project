@@ -4,7 +4,23 @@ from typing import Annotated, List, Literal, Optional
 from pydantic import BaseModel, Field, StrictBool, field_validator, model_validator
 
 # 장르 선택지 (API 명세·DB 정의서 기준). 추가할 때는 화면과 서버 기준을 함께 바꿔야 합니다.
-GENRES = ("Jazz", "Pop", "Rock", "Indie", "R&B", "Classical")
+GENRES = (
+    "Jazz",
+    "Pop",
+    "Rock",
+    "Indie",
+    "R&B",
+    "Classical",
+    "J-Pop",
+    "J-Pop / City Pop",
+    "J-Pop / J-Rock",
+    "Hip-Hop",
+    "Hip-Hop / Boom Bap",
+    "Hip-Hop / West Coast",
+    "Hip-Hop / Trap",
+    "R&B / Neo Soul",
+    "R&B / Alternative",
+)
 
 # DB의 INT UNSIGNED 최댓값. 가격·재고는 0 이상 이 값 이하의 정수만 받습니다.
 UINT_MAX = 4_294_967_295

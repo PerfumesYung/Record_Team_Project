@@ -1,10 +1,53 @@
-import { Link } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import SearchIcon from '../ui/icons/SearchIcon';
 import ProfileIcon from '../ui/icons/ProfileIcon';
 import CartIcon from '../ui/icons/CartIcon';
 import './Header.css';
 
 export default function Header({ currentUser, onLogout }) {
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchText, setSearchText] = useState('');
+  const searchAreaRef = useRef(null);
+  const searchInputRef = useRef(null);
+  const searchButtonRef = useRef(null);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!searchOpen) return undefined;
+    const focusFrame = requestAnimationFrame(() => searchInputRef.current?.focus());
+
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') {
+        setSearchOpen(false);
+        searchButtonRef.current?.focus();
+      }
+    }
+
+    function handleOutsideClick(event) {
+      if (!searchAreaRef.current?.contains(event.target) && !searchButtonRef.current?.contains(event.target)) {
+        setSearchOpen(false);
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('pointerdown', handleOutsideClick);
+    return () => {
+      cancelAnimationFrame(focusFrame);
+      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('pointerdown', handleOutsideClick);
+    };
+  }, [searchOpen]);
+
+  function handleSearch(event) {
+    event.preventDefault();
+    const keyword = searchText.trim();
+    const params = new URLSearchParams();
+    if (keyword) params.set('keyword', keyword);
+    navigate(`/albums${params.size ? `?${params}` : ''}`);
+    setSearchOpen(false);
+  }
+
   return (
     <header className="site-header">
       <p className="site-header__notice">NAKWON RECORDS — OBJECTS FOR YOUR EVERYDAY LISTENING</p>
@@ -22,7 +65,9 @@ export default function Header({ currentUser, onLogout }) {
         </Link>
 
         <nav className="site-header__actions" aria-label="사용자 메뉴">
-          <Link to="/albums" className="site-header__account"><SearchIcon /><span className='hover:text-[var(--color-accent)]'>검색</span></Link>
+          <button ref={searchButtonRef} type="button" className="site-header__account cursor-pointer" aria-expanded={searchOpen} aria-controls="header-search" onClick={() => setSearchOpen((open) => !open)}>
+            <SearchIcon /><span>검색</span>
+          </button>
           
           {currentUser ? (
               <>
@@ -43,6 +88,17 @@ export default function Header({ currentUser, onLogout }) {
             )}
           <Link to="/cart" className="site-header__account"><CartIcon /><span className='hover:text-[var(--color-accent)]'>장바구니</span></Link>
         </nav>
+      </div>
+      <div ref={searchAreaRef} className={`site-header__search ${searchOpen ? 'is-open' : ''}`}>
+        <div className="site-header__search-inner">
+          <form id="header-search" role="search" aria-label="음반 검색" aria-hidden={!searchOpen} onSubmit={handleSearch}>
+            <label htmlFor="header-search-input" className="sr-only">음반 검색</label>
+            <div className="site-header__search-field">
+              <input ref={searchInputRef} id="header-search-input" type="search" maxLength={100} placeholder="음반명이나 아티스트를 입력해 주세요" value={searchText} onChange={(event) => setSearchText(event.target.value)} tabIndex={searchOpen ? 0 : -1} />
+              <button type="submit" tabIndex={searchOpen ? 0 : -1}>검색 <span aria-hidden="true">→</span></button>
+            </div>
+          </form>
+        </div>
       </div>
     </header>
   );
