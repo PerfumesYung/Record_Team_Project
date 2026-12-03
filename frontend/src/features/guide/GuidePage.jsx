@@ -1,7 +1,6 @@
-// LP·CD 입문 안내 화면 (프론트: features/guide)
-// - 고정 콘텐츠라서 API 없이 이 파일 안의 글로만 구성합니다.
-// - 공통 헤더·푸터는 팀의 레이아웃이 담당하므로 여기서는 본문만 만듭니다.
-// - 화면 주소(라우터)가 팀에서 정해지면 아래 GUIDE_LINKS의 주소만 바꿔 주세요.
+import { Link, useSearchParams } from 'react-router-dom';
+import GenreGuide from './GenreGuide';
+import { genrePicks } from './genrePicks';
 
 const GUIDE_LINKS = {
   lp: '/albums?format=LP', // LP만 보는 음반 목록 (음반 목록 담당자와 주소 확인 필요)
@@ -82,6 +81,10 @@ const LINK_BUTTON_CLASS =
   'focus-visible:outline-[var(--color-accent)]';
 
 export default function GuidePage() {
+  const [params] = useSearchParams();
+  const showGenres = params.get('tab') === 'genres';
+  const requestedGenre = params.get('genre');
+  const genre = Object.hasOwn(genrePicks, requestedGenre) ? requestedGenre : 'J-Pop';
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-12 text-[color:var(--color-text)]">
       <header className="border-b border-[color:var(--color-border)] pb-8">
@@ -96,6 +99,15 @@ export default function GuidePage() {
         </p>
       </header>
 
+      <nav aria-label="입문 안내 메뉴" className="flex gap-7 border-b border-[var(--color-border)]">
+        {[[false, '/guide', 'LP·CD 고르기'], [true, '/guide?tab=genres', '장르별 추천']].map(([active, to, label]) => (
+          <Link key={to} to={to} aria-current={active === showGenres ? 'page' : undefined}
+            className="border-b-2 border-transparent py-4 font-semibold aria-[current=page]:border-[var(--color-accent)] aria-[current=page]:text-[var(--color-accent)]">
+            {label}
+          </Link>
+        ))}
+      </nav>
+      {showGenres ? <GenreGuide genre={genre} /> : <>
       <section className="mt-10 grid gap-6 md:grid-cols-2" aria-label="LP와 CD 소개">
         {MEDIA_GUIDES.map(({ key, label, title, description, linkLabel, href, Icon }) => (
           <article key={key} className="bg-[var(--color-surface)] p-8">
@@ -140,6 +152,7 @@ export default function GuidePage() {
           취향으로 찾아보기 <span aria-hidden="true">→</span>
         </a>
       </section>
+      </>}
     </main>
   );
 }

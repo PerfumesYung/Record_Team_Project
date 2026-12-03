@@ -1,7 +1,7 @@
 import '../../styles/design-tokens.css';
 import React, { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import GenreFilter from './GenreFilter';
+import GenreFilter from '../../components/ui/GenreFilter';
 
 import HeartIcon from '../../components/ui/icons/HeartIcon';
 import { getWishlist, addWishlist, removeWishlist } from '../../utils/api';

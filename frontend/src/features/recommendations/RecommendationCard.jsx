@@ -9,11 +9,12 @@ function formatPrice(price) {
   return `${Number(price).toLocaleString('ko-KR')}원`;
 }
 
-export default function RecommendationCard({ album }) {
+export default function RecommendationCard({ album, intro }) {
   const inStock = album.stock > 0;
 
   return (
     <li className="flex flex-col">
+      {intro && <p className="mb-3 text-base font-semibold">{intro}</p>}
       <Link to={`/albums/${album.album_id}`} className="flex h-full flex-col text-inherit no-underline" >
         <div className="bg-[var(--color-surface)] p-4">
           <p className="text-[10px] tracking-[0.15em] text-[color:var(--color-text-muted)]">

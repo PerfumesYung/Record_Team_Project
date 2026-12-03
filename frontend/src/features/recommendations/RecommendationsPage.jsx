@@ -9,8 +9,7 @@ import RecommendationCard from './RecommendationCard.jsx';
 // 한 번에 보여줄 추천 개수. 디자인은 3장이며, API는 1~20까지 받을 수 있습니다.
 const RESULT_LIMIT = 3;
 
-// API 명세의 장르 선택지 (추가할 때는 서버 기준과 함께 바꿔야 합니다)
-import { GENRES } from '../../constants/genres';
+import GenreFilter from '../../components/ui/GenreFilter';
 
 const EMPTY_PREFERENCE = { artist: '', genre: '' };
 
@@ -95,22 +94,11 @@ export default function RecommendationsPage() {
             />
           </label>
 
-          <label className="mt-6 block text-xs font-semibold" htmlFor="preferred-genre">
-            선호 장르
-            <select
-              id="preferred-genre"
-              value={form.genre}
-              onChange={(event) => setForm({ ...form, genre: event.target.value })}
-              className={INPUT_CLASS}
-            >
-              <option value="">전체 장르</option>
-              {GENRES.map((genre) => (
-                <option key={genre} value={genre}>
-                  {genre}
-                </option>
-              ))}
-            </select>
-          </label>
+          <GenreFilter
+            label="선호 장르"
+            currentGenre={form.genre}
+            onSelectGenre={genre => setForm({ ...form, genre })}
+          />
 
           <button
             type="submit"
